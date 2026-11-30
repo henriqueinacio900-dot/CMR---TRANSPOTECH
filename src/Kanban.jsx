@@ -416,10 +416,8 @@ function calcularMetricas(negocios, periodo) {
 
   const followupsAtrasados = abertos.filter(n => n.proxima_acao_data && new Date(n.proxima_acao_data) < agora).length
 
-  const ganhosTotal = negocios.filter(n => n.etapa === 'ganha')
-  const ticketMedio = ganhosTotal.length > 0
-    ? ganhosTotal.reduce((s, n) => s + (n.valor_final || n.valor_cotacao || 0), 0) / ganhosTotal.length
-    : 0
+  // Ticket médio do período escolhido: valor ganho no período ÷ nº de negócios ganhos no período.
+  const ticketMedio = ganhosMes.length > 0 ? valorGanhoMes / ganhosMes.length : 0
 
   return {
     pipelineTotal, pipelinePonderado, valorGanhoMes, ticketMedio,

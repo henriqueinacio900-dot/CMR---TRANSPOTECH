@@ -78,8 +78,10 @@ export default function Dashboard() {
     (n.etapa === 'ganha' && taxaGanho([n], faixaTaxa.inicio, faixaTaxa.fim).ganhos === 1) ||
     (n.etapa === 'perdida' && taxaGanho([n], faixaTaxa.inicio, faixaTaxa.fim).perdidos === 1)
   )
-  const ticketMedio = ganhos.length > 0
-    ? ganhos.reduce((s, n) => s + (n.valor_final || n.valor_cotacao || 0), 0) / ganhos.length
+  // Ticket médio acompanha o período escolhido (mesmo seletor da taxa de ganho).
+  const ganhosPeriodo = ganhos.filter(n => taxaGanho([n], faixaTaxa.inicio, faixaTaxa.fim).ganhos === 1)
+  const ticketMedio = ganhosPeriodo.length > 0
+    ? ganhosPeriodo.reduce((s, n) => s + (n.valor_final || n.valor_cotacao || 0), 0) / ganhosPeriodo.length
     : 0
 
   const prospeccoesMes = negocios.filter(n => new Date(n.criado_em) >= inicioMes).length
@@ -129,7 +131,7 @@ export default function Dashboard() {
         ['Ganho no mês', formatarMoeda(valorGanhoMes)],
         ['Perdido no mês', formatarMoeda(valorPerdidoMes)],
         [`Taxa de ganho (${faixaTaxa.rotulo})`, `${tg.taxa === null ? '—' : taxaConversao.toFixed(0) + '%'}`],
-        ['Ticket médio', formatarMoeda(ticketMedio)],
+        [`Ticket médio (${faixaTaxa.rotulo})`, formatarMoeda(ticketMedio)],
         ['Prospecções no mês', String(prospeccoesMes)],
         ['Orçamentos enviados no mês', String(orcamentosMes)],
         ['Follow-ups atrasados', String(followupsAtrasados)],
@@ -205,7 +207,7 @@ export default function Dashboard() {
         </div>
         <div style={grid4}>
           <Card label={`Taxa de ganho (${faixaTaxa.rotulo})`} valor={tg.taxa === null ? '—' : `${taxaConversao.toFixed(0)}%`} />
-          <Card label="Ticket médio" valor={formatarMoeda(ticketMedio)} />
+          <Card label={`Ticket médio (${faixaTaxa.rotulo})`} valor={formatarMoeda(ticketMedio)} />
           <Card label="Negócios ganhos no mês" valor={ganhosMes.length} />
           <Card label="Contatos realizados no mês" valor={contatosMes} />
         </div>

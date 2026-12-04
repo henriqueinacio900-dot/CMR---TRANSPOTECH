@@ -98,6 +98,7 @@ export async function buscarClientesDuplicados({ cnpj, razao_social, telefone, e
     .from('clientes')
     .select('id, razao_social, nome_fantasia, cnpj, telefone_whats, cidade, estado, departamento_id')
     .or(termos.join(','))
+    .is('excluido_em', null)
     .limit(5)
 
   if (error) {
@@ -488,6 +489,7 @@ export async function listarTodosClientes() {
   const { data, error } = await supabase
     .from('clientes')
     .select('id, razao_social, nome_fantasia, cnpj, cidade, estado, telefone_whats, status_cliente, departamento_id, qtd_maquinas_estimada, observacoes_gerais, pci_nota, pci_classificacao, departamento:departamentos(id, nome)')
+    .is('excluido_em', null)
     .order('razao_social')
   if (error) { console.error(error); return [] }
   return data
@@ -529,6 +531,13 @@ export async function atualizarCliente(id, dados) {
   const { data, error } = await supabase.from('clientes').update(dados).eq('id', id).select().single()
   if (error) throw error
   return data
+}
+
+// Exclusão "daqui pra frente": o cliente some das listas e buscas, mas negócios, vendas e histórico ficam intactos.
+export async function excluirCliente(id) {
+  const { data, error } = await supabase.from('clientes').update({ excluido_em: new Date().toISOString() }).eq('id', id).select('id')
+  if (error) throw error
+  if (!data || data.length === 0) throw new Error('Sem permissão para excluir este cliente.')
 }
 
 export async function buscarCoordenadasCache() {

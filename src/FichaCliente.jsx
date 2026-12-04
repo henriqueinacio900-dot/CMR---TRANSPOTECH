@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  atualizarCliente, listarContatos, criarContato, listarUnidadesCliente, criarUnidadeCliente, excluirUnidadeCliente,
+  atualizarCliente, excluirCliente, listarContatos, criarContato, listarUnidadesCliente, criarUnidadeCliente, excluirUnidadeCliente,
   listarEquipamentosCliente, criarEquipamentoCliente, excluirEquipamentoCliente, listarNegociosDoCliente,
   listarAtividadesDoCliente, listarContratosDoCliente,
 } from './api'
@@ -34,7 +34,7 @@ export default function FichaCliente({ cliente, departamentos, euMesmo, onFechar
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 4, padding: '8px 20px 0', borderBottom: '1px solid #eee', overflowX: 'auto' }}>
+        <div style={{ display: 'flex', gap: 4, padding: '8px 20px 0', borderBottom: '1px solid #eee', flexWrap: 'wrap' }}>
           {ABAS.map(a => (
             <button
               key={a}
@@ -90,6 +90,29 @@ function AbaDados({ cliente, departamentos, onFechar, onSalvo }) {
   })
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
+  const [excluindo, setExcluindo] = useState(false)
+
+  async function excluir() {
+    setErro('')
+    setExcluindo(true)
+    try {
+      const negocios = await listarNegociosDoCliente(cliente.id)
+      const abertos = negocios.filter(n => n.etapa !== 'ganha' && n.etapa !== 'perdida')
+      if (abertos.length > 0) {
+        setErro(`Este cliente tem ${abertos.length} negócio(s) em andamento. Marque como ganho/perdido ou descarte antes de excluir.`)
+        return
+      }
+      const ok = window.confirm(`Excluir o cadastro de "${cliente.razao_social}"?\n\nO cliente some das listas e buscas daqui pra frente. As vendas já feitas e todo o histórico continuam guardados.`)
+      if (!ok) return
+      await excluirCliente(cliente.id)
+      onSalvo()
+      onFechar()
+    } catch (e) {
+      setErro('Não deu pra excluir: ' + (e.message || 'erro desconhecido'))
+    } finally {
+      setExcluindo(false)
+    }
+  }
 
   async function salvar() {
     setSalvando(true)
@@ -145,6 +168,10 @@ function AbaDados({ cliente, departamentos, onFechar, onSalvo }) {
         <button onClick={onFechar} style={{ ...botao, flex: 1, background: '#eee', color: '#333' }}>Cancelar</button>
         <button onClick={salvar} disabled={salvando} style={{ ...botao, flex: 1 }}>{salvando ? 'Salvando...' : 'Salvar'}</button>
       </div>
+      <button onClick={excluir} disabled={excluindo} style={{ ...botao, width: '100%', marginTop: 10, background: '#fff', color: '#a32d2d', border: '1px solid #e8b4b4' }}>
+        {excluindo ? 'Verificando...' : '🗑 Excluir cliente'}
+      </button>
+      <p style={{ fontSize: 11, color: '#999', margin: '6px 0 0' }}>Vendas já feitas e histórico não são apagados — o cliente só deixa de aparecer daqui pra frente.</p>
     </div>
   )
 }

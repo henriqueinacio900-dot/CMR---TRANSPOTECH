@@ -1086,3 +1086,41 @@ export async function criarContratoDaProposta({ negocio, proposta, inicioISO }) 
   })
   return data
 }
+
+// ---------- Agendamento de visitas PM2P ----------
+export async function listarVisitasPm2p() {
+  const de = new Date(); de.setDate(de.getDate() - 400)
+  const { data, error } = await supabase
+    .from('visitas_pm2p')
+    .select('*, consultor:consultores(id, nome)')
+    .gte('data_hora', de.toISOString())
+    .order('data_hora', { ascending: true })
+  if (error) { console.error('Erro ao listar visitas PM2P:', error); throw error }
+  return data
+}
+
+export async function criarVisitaPm2p(dados) {
+  const consultor = await getMeuConsultor()
+  const { data, error } = await supabase
+    .from('visitas_pm2p')
+    .insert({ ...dados, consultor_id: dados.consultor_id || consultor?.id })
+    .select().single()
+  if (error) throw error
+  return data
+}
+
+export async function atualizarVisitaPm2p(id, dados) {
+  const { data, error } = await supabase.from('visitas_pm2p').update(dados).eq('id', id).select('id')
+  if (error) throw error
+  if (!data || data.length === 0) throw new Error('Sem permissão para alterar esta visita.')
+}
+
+export async function fecharVisitaPm2p(id, realizada, comentario) {
+  await atualizarVisitaPm2p(id, { realizada, comentario_realizacao: comentario, concluida_em: new Date().toISOString() })
+}
+
+export async function excluirVisitaPm2p(id) {
+  const { data, error } = await supabase.from('visitas_pm2p').delete().eq('id', id).select('id')
+  if (error) throw error
+  if (!data || data.length === 0) throw new Error('Sem permissão para excluir esta visita.')
+}

@@ -30,23 +30,22 @@ const paraInputLocal = iso => {
 // pendente de fechamento = já passou do horário e ninguém informou se foi realizada
 const pendente = v => v.realizada === null && new Date(v.data_hora) <= new Date()
 
-// Lista oficial de municípios (IBGE), guardada no navegador depois da primeira busca. "Gravataí/RS"
+// Lista oficial de municípios do Rio Grande do Sul (IBGE), guardada no navegador depois da primeira busca. "Gravataí/RS"
 let municipiosEmMemoria = null
 async function carregarMunicipios() {
   if (municipiosEmMemoria) return municipiosEmMemoria
   try {
-    const salvo = JSON.parse(localStorage.getItem('municipios_ibge_v1') || 'null')
-    if (Array.isArray(salvo) && salvo.length > 5000) return (municipiosEmMemoria = salvo)
+    const salvo = JSON.parse(localStorage.getItem('municipios_rs_v1') || 'null')
+    if (Array.isArray(salvo) && salvo.length > 400) return (municipiosEmMemoria = salvo)
   } catch { /* sem cache, segue */ }
-  const resp = await fetch('https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome')
+  const resp = await fetch('https://servicodados.ibge.gov.br/api/v1/localidades/estados/43/municipios?orderBy=nome')
   if (!resp.ok) throw new Error('IBGE indisponível')
   const dados = await resp.json()
   const lista = dados.map(m => {
-    const uf = m.microrregiao?.mesorregiao?.UF?.sigla || m['regiao-imediata']?.['regiao-intermediaria']?.UF?.sigla
-    return uf ? `${m.nome}/${uf}` : m.nome
+    return `${m.nome}/RS`
   })
   municipiosEmMemoria = lista
-  try { localStorage.setItem('municipios_ibge_v1', JSON.stringify(lista)) } catch { /* sem espaço, tudo bem */ }
+  try { localStorage.setItem('municipios_rs_v1', JSON.stringify(lista)) } catch { /* sem espaço, tudo bem */ }
   return lista
 }
 const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
@@ -415,7 +414,7 @@ function ModalVisita({ visita, diaInicial, verTodas, consultores, euMesmo, onFec
     if (!f.cidade.trim()) return setErro('Informe a cidade.')
     // com a lista oficial carregada, a cidade precisa ser uma das opções (evita erro de digitação)
     const cidadeOficial = municipios.find(m => semAcento(m) === semAcento(f.cidade)) || (municipios.length ? municipios.find(m => semAcento(m.split('/')[0]) === semAcento(f.cidade) && municipios.filter(x => semAcento(x.split('/')[0]) === semAcento(f.cidade)).length === 1) : f.cidade.trim())
-    if (!cidadeOficial) return setErro('Escolha a cidade na lista de sugestões (ex.: Gravataí/RS).')
+    if (!cidadeOficial) return setErro('Escolha uma cidade do RS na lista de sugestões (ex.: Gravataí/RS).')
     if (!f.data_hora) return setErro('Informe a data e o horário.')
     if (!f.assunto) return setErro('Escolha o assunto.')
     if (f.assunto === 'outros' && !f.observacao.trim()) return setErro('Para o assunto "Outros", escreva o motivo no campo observação.')

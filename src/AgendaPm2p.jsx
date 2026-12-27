@@ -30,6 +30,27 @@ const paraInputLocal = iso => {
 // pendente de fechamento = já passou do horário e ninguém informou se foi realizada
 const pendente = v => v.realizada === null && new Date(v.data_hora) <= new Date()
 
+// Lista oficial de municípios (IBGE), guardada no navegador depois da primeira busca. "Gravataí/RS"
+let municipiosEmMemoria = null
+async function carregarMunicipios() {
+  if (municipiosEmMemoria) return municipiosEmMemoria
+  try {
+    const salvo = JSON.parse(localStorage.getItem('municipios_ibge_v1') || 'null')
+    if (Array.isArray(salvo) && salvo.length > 5000) return (municipiosEmMemoria = salvo)
+  } catch { /* sem cache, segue */ }
+  const resp = await fetch('https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome')
+  if (!resp.ok) throw new Error('IBGE indisponível')
+  const dados = await resp.json()
+  const lista = dados.map(m => {
+    const uf = m.microrregiao?.mesorregiao?.UF?.sigla || m['regiao-imediata']?.['regiao-intermediaria']?.UF?.sigla
+    return uf ? `${m.nome}/${uf}` : m.nome
+  })
+  municipiosEmMemoria = lista
+  try { localStorage.setItem('municipios_ibge_v1', JSON.stringify(lista)) } catch { /* sem espaço, tudo bem */ }
+  return lista
+}
+const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
 const CSS = `
 @keyframes pm2pFade { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 @keyframes pm2pPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,176,32,.55) } 50% { box-shadow: 0 0 0 7px rgba(255,176,32,0) } }
@@ -378,22 +399,30 @@ function ModalVisita({ visita, diaInicial, verTodas, consultores, euMesmo, onFec
     consultor_id: visita?.consultor_id || euMesmo?.id || '',
   }))
   const [clientes, setClientes] = useState([])
+  const [municipios, setMunicipios] = useState([])
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
   useEffect(() => { listarContratosManutencao().then(l => setClientes([...new Set(l.map(c => c.cliente_nome).filter(Boolean))].sort())).catch(() => {}) }, [])
+  useEffect(() => { carregarMunicipios().then(setMunicipios).catch(() => setMunicipios([])) }, [])
   const set = (k, v) => setF(x => ({ ...x, [k]: v }))
+  // sugestões: nomes que começam com o que foi digitado (sem acento), no máximo 30
+  const termo = semAcento(f.cidade.split('/')[0])
+  const sugestoes = termo.length >= 2 ? municipios.filter(m => semAcento(m).startsWith(termo)).slice(0, 30) : []
 
   async function salvar() {
     setErro('')
     if (!f.cliente_nome.trim()) return setErro('Informe o nome do cliente.')
     if (!f.cidade.trim()) return setErro('Informe a cidade.')
+    // com a lista oficial carregada, a cidade precisa ser uma das opções (evita erro de digitação)
+    const cidadeOficial = municipios.find(m => semAcento(m) === semAcento(f.cidade)) || (municipios.length ? municipios.find(m => semAcento(m.split('/')[0]) === semAcento(f.cidade) && municipios.filter(x => semAcento(x.split('/')[0]) === semAcento(f.cidade)).length === 1) : f.cidade.trim())
+    if (!cidadeOficial) return setErro('Escolha a cidade na lista de sugestões (ex.: Gravataí/RS).')
     if (!f.data_hora) return setErro('Informe a data e o horário.')
     if (!f.assunto) return setErro('Escolha o assunto.')
     if (f.assunto === 'outros' && !f.observacao.trim()) return setErro('Para o assunto "Outros", escreva o motivo no campo observação.')
     setSalvando(true)
     try {
       const dados = {
-        cliente_nome: f.cliente_nome.trim(), cidade: f.cidade.trim(), data_hora: paraISOLocal(f.data_hora),
+        cliente_nome: f.cliente_nome.trim(), cidade: cidadeOficial, data_hora: paraISOLocal(f.data_hora),
         contato_nome: f.contato_nome.trim() || null, contato_telefone: f.contato_telefone.trim() || null, contato_email: f.contato_email.trim() || null,
         assunto: f.assunto, observacao: f.observacao.trim() || null, gerar_relatorio: f.gerar_relatorio,
       }
@@ -421,7 +450,10 @@ function ModalVisita({ visita, diaInicial, verTodas, consultores, euMesmo, onFec
         <datalist id="pm2p-clientes">{clientes.map(c => <option key={c} value={c} />)}</datalist>
       </Campo>
       <div style={{ display: 'flex', gap: 8 }}>
-        <Campo label="Cidade *" style={{ flex: 1 }}><input value={f.cidade} onChange={e => set('cidade', e.target.value)} style={inputClaro} /></Campo>
+        <Campo label="Cidade * (escolha na lista)" style={{ flex: 1 }}>
+          <input list="pm2p-cidades" value={f.cidade} onChange={e => set('cidade', e.target.value)} placeholder="Digite e escolha: Gravataí/RS" style={inputClaro} />
+          <datalist id="pm2p-cidades">{sugestoes.map(m => <option key={m} value={m} />)}</datalist>
+        </Campo>
         <Campo label="Data e horário *" style={{ flex: 1 }}><input type="datetime-local" value={f.data_hora} onChange={e => set('data_hora', e.target.value)} style={inputClaro} /></Campo>
       </div>
       <Campo label="Nome do contato"><input value={f.contato_nome} onChange={e => set('contato_nome', e.target.value)} style={inputClaro} /></Campo>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { listarVisitasProgramadasPendentes, concluirVisitaProgramada, sair, getMeuConsultor } from './api'
+import { listarVisitasProgramadasPendentes, concluirVisitaProgramada, sair, getMeuConsultor, listarVisitasPm2pParaRelatorio, fecharVisitaPm2p } from './api'
+import { ASSUNTOS } from './AgendaPm2p.jsx'
 import { FormularioRelatorio } from './RelatorioVisita.jsx'
 import { TEMA } from './theme'
 
@@ -7,12 +8,15 @@ export default function VisitasMobile() {
   const [visitas, setVisitas] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [visitaAberta, setVisitaAberta] = useState(null)
+  const [visitasPm2p, setVisitasPm2p] = useState([])
+  const [visitaPm2pAberta, setVisitaPm2pAberta] = useState(null)
   const [euMesmo, setEuMesmo] = useState(null)
 
   async function carregar() {
     setCarregando(true)
-    const [v, eu] = await Promise.all([listarVisitasProgramadasPendentes(), getMeuConsultor()])
+    const [v, eu, vp] = await Promise.all([listarVisitasProgramadasPendentes(), getMeuConsultor(), listarVisitasPm2pParaRelatorio().catch(() => [])])
     setVisitas(v)
+    setVisitasPm2p(vp)
     setEuMesmo(eu)
     setCarregando(false)
   }
@@ -26,10 +30,38 @@ export default function VisitasMobile() {
     carregar()
   }
 
+  async function aoSalvarRelatorioPm2p() {
+    // relatório preenchido = visita aconteceu; se ainda não foi fechada, fecha como realizada
+    try {
+      if (visitaPm2pAberta.realizada === null) await fecharVisitaPm2p(visitaPm2pAberta.id, true, 'Relatório de visita preenchido.')
+    } catch (e) { console.error(e) }
+    setVisitaPm2pAberta(null)
+    carregar()
+  }
+
   if (carregando) {
     return (
       <div style={estiloTela}>
         <p style={{ color: TEMA.textoSecundario }}>Carregando...</p>
+      </div>
+    )
+  }
+
+  if (visitaPm2pAberta) {
+    const vp = visitaPm2pAberta
+    return (
+      <div style={estiloTela}>
+        <FormularioRelatorio
+          relatorio={{
+            visita_pm2p_id: vp.id,
+            empresa: vp.cliente_nome || '',
+            cidade: vp.cidade || '',
+            contato_nome: vp.contato_nome || '',
+            data_visita: new Date(vp.data_hora).toISOString().slice(0, 10),
+          }}
+          onSalvo={aoSalvarRelatorioPm2p}
+          onCancelar={() => setVisitaPm2pAberta(null)}
+        />
       </div>
     )
   }
@@ -60,6 +92,30 @@ export default function VisitasMobile() {
       </div>
       {euMesmo?.nome && <p style={{ fontSize: 12, color: TEMA.textoSecundario, margin: '0 0 16px' }}>{euMesmo.nome}</p>}
 
+      {visitasPm2p.length > 0 && (
+        <>
+          <p style={{ fontSize: 12, fontWeight: 700, color: TEMA.laranjaLuminoso, textTransform: 'uppercase', margin: '0 0 8px' }}>Visitas PM2P — relatório pendente</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
+            {visitasPm2p.map(v => {
+              const a = ASSUNTOS.find(x => x.key === v.assunto) || ASSUNTOS[0]
+              const d = new Date(v.data_hora)
+              return (
+                <button key={v.id} onClick={() => setVisitaPm2pAberta(v)} style={{
+                  textAlign: 'left', background: TEMA.card, border: `1px solid ${a.cor}`, boxShadow: `0 0 12px ${a.cor}44`,
+                  borderRadius: 12, padding: 16, cursor: 'pointer',
+                }}>
+                  <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: TEMA.textoPrincipal }}>Relatório visita — {v.cliente_nome}</p>
+                  <p style={{ margin: '4px 0 0', fontSize: 13, color: TEMA.textoSecundario }}>{v.cidade}</p>
+                  <p style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 700, color: a.cor }}>
+                    {a.label} · {d.toLocaleDateString('pt-BR')} às {d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {visitas.map(v => {
           const data = v.proxima_acao_data ? new Date(v.proxima_acao_data) : null
@@ -86,7 +142,7 @@ export default function VisitasMobile() {
             </button>
           )
         })}
-        {visitas.length === 0 && (
+        {visitas.length === 0 && visitasPm2p.length === 0 && (
           <p style={{ color: TEMA.textoDiscreto, fontSize: 14, textAlign: 'center', marginTop: 40 }}>
             Nenhuma visita programada pra essa semana. 🎉
           </p>

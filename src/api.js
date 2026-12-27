@@ -1090,13 +1090,30 @@ export async function criarContratoDaProposta({ negocio, proposta, inicioISO }) 
 // ---------- Agendamento de visitas PM2P ----------
 export async function listarVisitasPm2p() {
   const de = new Date(); de.setDate(de.getDate() - 400)
-  const { data, error } = await supabase
-    .from('visitas_pm2p')
-    .select('*, consultor:consultores(id, nome)')
-    .gte('data_hora', de.toISOString())
-    .order('data_hora', { ascending: true })
+  const consulta = campos => supabase.from('visitas_pm2p').select(campos).gte('data_hora', de.toISOString()).order('data_hora', { ascending: true })
+  // com o status do relatório de visita; se o SQL do relatório ainda não foi rodado, cai para a consulta simples
+  let { data, error } = await consulta('*, consultor:consultores(id, nome), relatorio:relatorios_visita(id, nota_pci)')
+  if (error) ({ data, error } = await consulta('*, consultor:consultores(id, nome)'))
   if (error) { console.error('Erro ao listar visitas PM2P:', error); throw error }
   return data
+}
+
+// Visitas do próprio consultor marcadas para gerar relatório e ainda sem relatório (usado no celular)
+export async function listarVisitasPm2pParaRelatorio() {
+  const consultor = await getMeuConsultor()
+  if (!consultor) return []
+  const de = new Date(); de.setDate(de.getDate() - 30)
+  const ate = new Date(); ate.setDate(ate.getDate() + 14)
+  const { data, error } = await supabase
+    .from('visitas_pm2p')
+    .select('*, relatorio:relatorios_visita(id)')
+    .eq('consultor_id', consultor.id)
+    .eq('gerar_relatorio', true)
+    .gte('data_hora', de.toISOString())
+    .lte('data_hora', ate.toISOString())
+    .order('data_hora', { ascending: true })
+  if (error) { console.error('Erro ao listar visitas para relatório:', error); return [] }
+  return data.filter(v => !(v.relatorio || []).length)
 }
 
 export async function criarVisitaPm2p(dados) {

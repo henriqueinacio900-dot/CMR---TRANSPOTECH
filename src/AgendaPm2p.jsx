@@ -248,6 +248,11 @@ function CardVisita({ v, mostrarConsultor, onEditar, onFechar }) {
       )}
       {v.observacao && <p style={{ margin: '4px 0 0', fontSize: 12, color: TEMA.textoSecundario }}>📝 {v.observacao}</p>}
       {v.comentario_realizacao && <p style={{ margin: '4px 0 0', fontSize: 12, color: TEMA.textoPrincipal }}>💬 {v.comentario_realizacao}</p>}
+      {v.gerar_relatorio && (
+        <p style={{ margin: '6px 0 0', fontSize: 12, fontWeight: 700, color: (v.relatorio || []).length ? TEMA.verde : TEMA.ambar }}>
+          {(v.relatorio || []).length ? `📋 Relatório preenchido${v.relatorio[0].nota_pci != null ? ` · PCI ${v.relatorio[0].nota_pci}` : ''} — veja em Relatórios de visita` : '📋 Relatório pendente (preencher no celular)'}
+        </p>
+      )}
       <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
         {(pend || v.realizada !== null || new Date(v.data_hora) <= new Date()) && (
           <button className="pm2p-btn" onClick={onFechar} style={{ ...miniBtn, color: TEMA.ambar, borderColor: TEMA.ambar }}>{v.realizada === null ? 'Fechar visita' : 'Alterar fechamento'}</button>
@@ -369,7 +374,7 @@ function ModalVisita({ visita, diaInicial, verTodas, consultores, euMesmo, onFec
     cliente_nome: visita?.cliente_nome || '', cidade: visita?.cidade || '',
     data_hora: visita ? paraInputLocal(visita.data_hora) : `${diaInicial}T09:00`,
     contato_nome: visita?.contato_nome || '', contato_telefone: visita?.contato_telefone || '', contato_email: visita?.contato_email || '',
-    assunto: visita?.assunto || '', observacao: visita?.observacao || '',
+    assunto: visita?.assunto || '', observacao: visita?.observacao || '', gerar_relatorio: !!visita?.gerar_relatorio,
     consultor_id: visita?.consultor_id || euMesmo?.id || '',
   }))
   const [clientes, setClientes] = useState([])
@@ -390,7 +395,7 @@ function ModalVisita({ visita, diaInicial, verTodas, consultores, euMesmo, onFec
       const dados = {
         cliente_nome: f.cliente_nome.trim(), cidade: f.cidade.trim(), data_hora: paraISOLocal(f.data_hora),
         contato_nome: f.contato_nome.trim() || null, contato_telefone: f.contato_telefone.trim() || null, contato_email: f.contato_email.trim() || null,
-        assunto: f.assunto, observacao: f.observacao.trim() || null,
+        assunto: f.assunto, observacao: f.observacao.trim() || null, gerar_relatorio: f.gerar_relatorio,
       }
       if (editando) await atualizarVisitaPm2p(visita.id, dados)
       else await criarVisitaPm2p({ ...dados, consultor_id: verTodas ? f.consultor_id : undefined })
@@ -440,6 +445,10 @@ function ModalVisita({ visita, diaInicial, verTodas, consultores, euMesmo, onFec
       <Campo label={f.assunto === 'outros' ? 'Observação * (obrigatória em "Outros")' : 'Observação'}>
         <textarea rows={2} value={f.observacao} onChange={e => set('observacao', e.target.value)} style={{ ...inputClaro, resize: 'vertical' }} />
       </Campo>
+      <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, margin: '0 0 12px', cursor: 'pointer', background: '#fff6ec', border: '1px solid #f5c48f', borderRadius: 8, padding: '8px 10px' }}>
+        <input type="checkbox" checked={f.gerar_relatorio} onChange={e => set('gerar_relatorio', e.target.checked)} style={{ width: 18, height: 18, marginTop: 1 }} />
+        <span style={{ fontSize: 13 }}><b>📋 Gerar relatório de visita</b><br /><span style={{ fontSize: 11, color: '#777' }}>A visita aparece na sua lista do celular para você preencher o relatório (PCI) na hora.</span></span>
+      </label>
       {erro && <p style={{ color: '#a32d2d', fontSize: 13, margin: '0 0 8px' }}>{erro}</p>}
       <div style={{ display: 'flex', gap: 8 }}>
         {editando && <button onClick={excluir} style={{ ...botaoModal, background: '#fff', color: '#a32d2d', border: '1px solid #e8b4b4', flex: 'none', padding: '10px 14px' }}>🗑</button>}

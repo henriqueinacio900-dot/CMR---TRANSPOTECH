@@ -8,12 +8,11 @@ import {
 } from './api'
 import { formatarMoeda } from './constants'
 import { TEMA } from './theme'
-import AgendaPm2p from './AgendaPm2p.jsx'
 
 const DIAS_ALERTA_VENCIMENTO = 60
 const DIAS_ALERTA_CONTATO = 45
 
-function PM2PContratos({ euMesmo }) {
+export default function PM2P({ euMesmo }) {
   const [contratos, setContratos] = useState([])
   const [contatosPipeline, setContatosPipeline] = useState({})
   const [carregando, setCarregando] = useState(true)
@@ -712,24 +711,4 @@ const botaoSecundario = {
 
 const botaoModal = {
   flex: 1, padding: 10, border: 'none', borderRadius: 6, fontWeight: 600, cursor: 'pointer', fontSize: 13,
-}
-
-// Aba PM2P: Contratos | Agendamento de visitas
-export default function PM2P({ euMesmo }) {
-  const [sub, setSub] = useState('contratos')
-  return (
-    <div>
-      <div style={{ display: 'flex', gap: 6, padding: '16px 24px 0' }}>
-        {[['contratos', '📄 Contratos'], ['visitas', '📅 Agendamento de visitas']].map(([k, l]) => (
-          <button key={k} onClick={() => setSub(k)} style={{
-            padding: '8px 16px', borderRadius: 20, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-            border: `1px solid ${sub === k ? TEMA.laranja : TEMA.borda}`,
-            background: sub === k ? 'rgba(255,121,0,.18)' : 'transparent',
-            color: sub === k ? TEMA.laranjaLuminoso : TEMA.textoSecundario,
-          }}>{l}</button>
-        ))}
-      </div>
-      {sub === 'contratos' ? <PM2PContratos euMesmo={euMesmo} /> : <AgendaPm2p euMesmo={euMesmo} />}
-    </div>
-  )
 }

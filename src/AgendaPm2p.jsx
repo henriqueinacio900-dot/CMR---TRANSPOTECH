@@ -114,14 +114,14 @@ export default function AgendaPm2p({ euMesmo }) {
   const hojeKey = chaveDia(new Date())
   const visitasDoDia = (porDia[diaSel] || []).slice().sort((a, b) => new Date(a.data_hora) - new Date(b.data_hora))
 
-  if (euMesmo && !verTodas && !euMesmo.eh_analista_pm2p) return <p style={{ padding: 24, color: TEMA.textoPrincipal }}>Você não tem acesso a essa área.</p>
+  if (euMesmo && !verTodas && !euMesmo.eh_analista_pm2p) return <p style={{ padding: 24, color: TEMA.textoPrincipal }}>A agenda é usada pela equipe PM2P.</p>
 
   return (
     <div style={{ padding: 24, color: TEMA.textoPrincipal }}>
       <style>{CSS}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
         <div>
-          <p style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Agenda de visitas</p>
+          <p style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Agenda</p>
           <p style={{ fontSize: 12, color: TEMA.textoSecundario, margin: '2px 0 0' }}>Monte sua agenda e, no fim do dia, informe se a visita aconteceu.</p>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

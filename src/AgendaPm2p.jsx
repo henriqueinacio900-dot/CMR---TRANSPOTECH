@@ -73,7 +73,8 @@ export default function AgendaPm2p({ euMesmo }) {
   const [aba, setAba] = useState('calendario')
   const [mes, setMes] = useState(() => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), 1) })
   const [diaSel, setDiaSel] = useState(() => chaveDia(new Date()))
-  const [filtroConsultor, setFiltroConsultor] = useState('todos')
+  // quem usa o PM2P (ex.: Guilherme) já abre só com a própria agenda; administrador/gestor abrem com todos
+  const [filtroConsultor, setFiltroConsultor] = useState(() => (euMesmo?.id && euMesmo.perfil !== 'administrador' && euMesmo.perfil !== 'gestor' ? euMesmo.id : 'todos'))
   const [ocultos, setOcultos] = useState([]) // assuntos escondidos pela legenda
   const [editando, setEditando] = useState(null) // visita | {novo:true, dia}
   const [fechando, setFechando] = useState(null)
@@ -120,7 +121,7 @@ export default function AgendaPm2p({ euMesmo }) {
       <style>{CSS}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
         <div>
-          <p style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Agendamento de visitas</p>
+          <p style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Agenda de visitas</p>
           <p style={{ fontSize: 12, color: TEMA.textoSecundario, margin: '2px 0 0' }}>Monte sua agenda e, no fim do dia, informe se a visita aconteceu.</p>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

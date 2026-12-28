@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { listarVisitasProgramadasPendentes, concluirVisitaProgramada, sair, getMeuConsultor, listarVisitasPm2pParaRelatorio, fecharVisitaPm2p } from './api'
-import { ASSUNTOS } from './AgendaPm2p.jsx'
+import AgendaPm2p, { ASSUNTOS } from './AgendaPm2p.jsx'
 import { FormularioRelatorio } from './RelatorioVisita.jsx'
 import { TEMA } from './theme'
 
@@ -10,6 +10,7 @@ export default function VisitasMobile() {
   const [visitaAberta, setVisitaAberta] = useState(null)
   const [visitasPm2p, setVisitasPm2p] = useState([])
   const [visitaPm2pAberta, setVisitaPm2pAberta] = useState(null)
+  const [aba, setAba] = useState('agenda') // agenda | relatorios
   const [euMesmo, setEuMesmo] = useState(null)
 
   async function carregar() {
@@ -90,7 +91,20 @@ export default function VisitasMobile() {
         <p style={{ fontSize: 18, fontWeight: 700, margin: 0, color: TEMA.textoPrincipal }}>Minhas visitas</p>
         <button onClick={() => sair()} style={{ background: 'none', border: 'none', color: TEMA.textoSecundario, fontSize: 12, cursor: 'pointer' }}>Sair</button>
       </div>
-      {euMesmo?.nome && <p style={{ fontSize: 12, color: TEMA.textoSecundario, margin: '0 0 16px' }}>{euMesmo.nome}</p>}
+      {euMesmo?.nome && <p style={{ fontSize: 12, color: TEMA.textoSecundario, margin: '0 0 12px' }}>{euMesmo.nome}</p>}
+
+      <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+        {[['agenda', '📅 Agenda'], ['relatorios', `📋 Relatórios${visitasPm2p.length + visitas.length ? ` (${visitasPm2p.length + visitas.length})` : ''}`]].map(([k, l]) => (
+          <button key={k} onClick={() => setAba(k)} style={{
+            flex: 1, padding: '10px 8px', borderRadius: 20, fontSize: 14, fontWeight: 700, cursor: 'pointer',
+            border: `1px solid ${aba === k ? TEMA.laranja : TEMA.borda}`,
+            background: aba === k ? 'rgba(255,121,0,.18)' : 'transparent', color: aba === k ? TEMA.laranjaLuminoso : TEMA.textoSecundario,
+          }}>{l}</button>
+        ))}
+      </div>
+
+      {aba === 'agenda' && <div style={{ margin: '0 -16px' }}><AgendaPm2p euMesmo={euMesmo} /></div>}
+      {aba === 'relatorios' && <>
 
       {visitasPm2p.length > 0 && (
         <>
@@ -148,6 +162,7 @@ export default function VisitasMobile() {
           </p>
         )}
       </div>
+      </>}
     </div>
   )
 }

@@ -50,6 +50,16 @@ async function carregarMunicipios() {
 }
 const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
+function useCompacto() {
+  const [c, setC] = useState(() => typeof window !== 'undefined' && window.innerWidth < 760)
+  useEffect(() => {
+    const f = () => setC(window.innerWidth < 760)
+    window.addEventListener('resize', f)
+    return () => window.removeEventListener('resize', f)
+  }, [])
+  return c
+}
+
 const CSS = `
 @keyframes pm2pFade { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 @keyframes pm2pPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,176,32,.55) } 50% { box-shadow: 0 0 0 7px rgba(255,176,32,0) } }
@@ -65,6 +75,7 @@ const CSS = `
 `
 
 export default function AgendaPm2p({ euMesmo }) {
+  const compacto = useCompacto()
   const verTodas = euMesmo?.perfil === 'administrador' || euMesmo?.perfil === 'gestor' || !!euMesmo?.pm2p_ve_tudo
   const [visitas, setVisitas] = useState([])
   const [consultores, setConsultores] = useState([])
@@ -117,7 +128,7 @@ export default function AgendaPm2p({ euMesmo }) {
   if (euMesmo && !verTodas && !euMesmo.eh_analista_pm2p) return <p style={{ padding: 24, color: TEMA.textoPrincipal }}>A agenda é usada pela equipe PM2P.</p>
 
   return (
-    <div style={{ padding: 24, color: TEMA.textoPrincipal }}>
+    <div style={{ padding: compacto ? 12 : 24, color: TEMA.textoPrincipal }}>
       <style>{CSS}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
         <div>
@@ -171,7 +182,7 @@ export default function AgendaPm2p({ euMesmo }) {
             })}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(260px, 1fr)', gap: 16, alignItems: 'start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: compacto ? 'minmax(0, 1fr)' : 'minmax(0, 2fr) minmax(260px, 1fr)', gap: 16, alignItems: 'start' }}>
             <div style={{ background: TEMA.card, border: `1px solid ${TEMA.borda}`, borderRadius: 12, padding: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <button className="pm2p-btn" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1))} style={navBtn}>‹</button>
@@ -189,13 +200,17 @@ export default function AgendaPm2p({ euMesmo }) {
                   const sel = k === diaSel; const ehHoje = k === hojeKey
                   return (
                     <div key={k} className="pm2p-dia" onClick={() => setDiaSel(k)} style={{
-                      minHeight: 84, padding: 4, borderRadius: 8, cursor: 'pointer', overflow: 'hidden',
+                      minHeight: compacto ? 50 : 84, padding: compacto ? 2 : 4, borderRadius: 8, cursor: 'pointer', overflow: 'hidden',
                       background: sel ? 'rgba(56,189,248,.16)' : 'rgba(255,255,255,.03)',
                       border: `1px solid ${sel ? TEMA.azulAnalitico : TEMA.linhaInterna}`, opacity: fora ? 0.4 : 1,
                       animation: ehHoje ? 'pm2pHoje 2.4s infinite' : undefined,
                     }}>
                       <div style={{ fontSize: 12, fontWeight: ehHoje ? 800 : 500, color: ehHoje ? TEMA.laranjaLuminoso : TEMA.textoPrincipal, marginBottom: 2 }}>{d.getDate()}</div>
-                      {lista.slice(0, 3).map(v => {
+                      {compacto ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, justifyContent: 'center' }}>
+                          {lista.slice(0, 6).map(v => <span key={v.id} style={{ width: 8, height: 8, borderRadius: '50%', background: ASSUNTO[v.assunto].cor, boxShadow: `0 0 6px ${ASSUNTO[v.assunto].cor}`, opacity: v.realizada === false ? 0.4 : 1 }} />)}
+                        </div>
+                      ) : lista.slice(0, 3).map(v => {
                         const a = ASSUNTO[v.assunto]
                         return (
                           <div key={v.id} className="pm2p-chip" title={`${hora(v.data_hora)} · ${v.cliente_nome} (${a.label})`}
@@ -205,7 +220,7 @@ export default function AgendaPm2p({ euMesmo }) {
                           </div>
                         )
                       })}
-                      {lista.length > 3 && <div style={{ fontSize: 10, color: TEMA.textoSecundario }}>+{lista.length - 3} mais</div>}
+                      {!compacto && lista.length > 3 && <div style={{ fontSize: 10, color: TEMA.textoSecundario }}>+{lista.length - 3} mais</div>}
                     </div>
                   )
                 })}
@@ -449,17 +464,17 @@ function ModalVisita({ visita, diaInicial, verTodas, consultores, euMesmo, onFec
         <input list="pm2p-clientes" value={f.cliente_nome} onChange={e => set('cliente_nome', e.target.value)} style={inputClaro} />
         <datalist id="pm2p-clientes">{clientes.map(c => <option key={c} value={c} />)}</datalist>
       </Campo>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <Campo label="Cidade * (escolha na lista)" style={{ flex: 1 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Campo label="Cidade * (escolha na lista)" style={{ flex: '1 1 160px' }}>
           <input list="pm2p-cidades" value={f.cidade} onChange={e => set('cidade', e.target.value)} placeholder="Digite e escolha: Gravataí/RS" style={inputClaro} />
           <datalist id="pm2p-cidades">{sugestoes.map(m => <option key={m} value={m} />)}</datalist>
         </Campo>
-        <Campo label="Data e horário *" style={{ flex: 1 }}><input type="datetime-local" value={f.data_hora} onChange={e => set('data_hora', e.target.value)} style={inputClaro} /></Campo>
+        <Campo label="Data e horário *" style={{ flex: '1 1 160px' }}><input type="datetime-local" value={f.data_hora} onChange={e => set('data_hora', e.target.value)} style={inputClaro} /></Campo>
       </div>
       <Campo label="Nome do contato"><input value={f.contato_nome} onChange={e => set('contato_nome', e.target.value)} style={inputClaro} /></Campo>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <Campo label="Telefone do contato" style={{ flex: 1 }}><input value={f.contato_telefone} onChange={e => set('contato_telefone', formatarTelefoneInput(e.target.value))} style={inputClaro} /></Campo>
-        <Campo label="E-mail do contato" style={{ flex: 1 }}><input type="email" value={f.contato_email} onChange={e => set('contato_email', e.target.value)} style={inputClaro} /></Campo>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Campo label="Telefone do contato" style={{ flex: '1 1 160px' }}><input value={f.contato_telefone} onChange={e => set('contato_telefone', formatarTelefoneInput(e.target.value))} style={inputClaro} /></Campo>
+        <Campo label="E-mail do contato" style={{ flex: '1 1 160px' }}><input type="email" value={f.contato_email} onChange={e => set('contato_email', e.target.value)} style={inputClaro} /></Campo>
       </div>
       <Campo label="Assunto *">
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
